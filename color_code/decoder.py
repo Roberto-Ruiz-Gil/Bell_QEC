@@ -63,13 +63,21 @@ class LookupDecoder:
 
     def decode(self, dets: np.ndarray) -> int:
         """Predicted observable-flip mask for one shot's detector bits (0 if unknown)."""
-        key = int.from_bytes(np.packbits(dets[::-1].astype(np.uint8)).tobytes(), "big")
-        return self.table.get(key, 0)
+        return self.table.get(detector_key(dets), 0)
 
     def decode_batch(self, dets: np.ndarray) -> np.ndarray:
-        weights = 1 << np.arange(dets.shape[1], dtype=object)
-        keys = (dets.astype(object) * weights).sum(axis=1)
-        return np.array([self.table.get(int(k), 0) for k in keys], dtype=np.int64)
+        return np.array([self.table.get(detector_key(row), 0) for row in dets], dtype=np.int64)
+
+
+def detector_key(dets: np.ndarray) -> int:
+    """One shot's detector bits as an int, bit i = detector i (the ``dem_faults`` convention).
+
+    ``packbits`` pads the array with zeros up to a whole byte. In little-endian
+    bit order those pad bits land above the last detector, so they never shift
+    the key, whatever the number of detectors.
+    """
+    packed = np.packbits(np.asarray(dets, dtype=np.uint8), bitorder="little")
+    return int.from_bytes(packed.tobytes(), "little")
 
 
 def logical_error_rate(circuit: stim.Circuit, shots: int, seed: int | None = None,

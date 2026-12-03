@@ -5,7 +5,7 @@ import pytest
 import stim
 
 from color_code import LogicalCircuit, Noise, memory, steane, to_stim, triangular
-from color_code.decoder import LookupDecoder, logical_error_rate
+from color_code.decoder import LookupDecoder, dem_faults, logical_error_rate
 from color_code.gadgets import SUPERDENSE_WIRES
 
 
@@ -103,6 +103,29 @@ def test_lookup_decoder_corrects_every_single_fault():
             elif t.is_logical_observable_id():
                 obs ^= 1 << t.val
         assert dec.decode(dets) == obs
+
+
+@pytest.mark.parametrize("n", [1, 7, 8, 9, 24, 36, 90])
+def test_detector_key_is_bit_i_for_detector_i(n):
+    from color_code.decoder import detector_key
+
+    rng = np.random.default_rng(n)
+    for _ in range(20):
+        dets = rng.integers(0, 2, n, dtype=np.uint8)
+        assert detector_key(dets) == sum(1 << int(i) for i in np.flatnonzero(dets))
+
+
+def test_lookup_decode_matches_batch_when_detectors_not_byte_aligned():
+    # 36 detectors: the old big-endian key was shifted by 4 bits here.
+    c = to_stim(_gate_circuits(steane())["cx_00"].compile(), Noise.uniform(2e-3))
+    assert c.num_detectors % 8 != 0
+    dec = LookupDecoder(c.detector_error_model())
+    dets, _ = c.compile_detector_sampler(seed=7).sample(500, separate_observables=True)
+    assert [dec.decode(d) for d in dets] == list(dec.decode_batch(dets))
+    # and every single fault is still decoded exactly
+    for (det, obs), _ in dem_faults(c.detector_error_model()).items():
+        bits = np.array([(det >> i) & 1 for i in range(c.num_detectors)], dtype=np.uint8)
+        assert dec.decode(bits) == obs
 
 
 def test_two_blocks_share_syndrome_rounds():

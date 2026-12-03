@@ -21,7 +21,13 @@ circuit = to_stim(prog, Noise.uniform(1e-3))  # simulate / build the DEM
 program = to_guppy(prog)                     # same circuit for Selene / Helios
 ```
 
+Decoding: `color_code.decoder.LookupDecoder` (distance 3, weight-≤2 table) and
+`color_code.frontier.FrontierDecoder` (any distance, approximate
+maximum-likelihood; see [docs/frontier.md](docs/frontier.md), which also lays out
+the next step, committing logical decisions mid-circuit).
+
 ```bash
 uv run python -m color_code.memory_demo   # distance, logical error rates, Selene check
-uv run pytest                              # 71 checks, ~15 s
+uv run python -m color_code.frontier_demo # Frontier vs lookup on the same shots
+uv run pytest                              # 88 checks, ~30 s
 ```

@@ -294,8 +294,9 @@ logical error still goes as p². The table depends on the circuit, i.e. on
 the number of rounds, the basis and the noise model, so rebuild it from
 each circuit's DEM. Singles plus pairs would in principle also correct
 d = 5 (2 faults), but the number of pairs grows quadratically with the DEM.
-For d ≥ 5 use a real decoder on the same DEM; the paper uses Tesseract
-(`pip install tesseract-decoder`).
+For d ≥ 5 use a real decoder on the same DEM: `FrontierDecoder`
+(`color_code/frontier.py`, explained in [frontier.md](frontier.md)), or
+Tesseract, which the paper uses offline (`pip install tesseract-decoder`).
 
 ```python
 import numpy as np
@@ -362,7 +363,9 @@ roughly 200 bytes each:
 Each table is built once per circuit and noise model and reused for every
 shot. Past a few thousand mechanisms (around 3 blocks × 8 rounds) the
 quadratic growth makes it impractical. At that point use a decoder that
-scales on the same DEM (Tesseract, BP-OSD), or decode in time windows.
+scales on the same DEM: `FrontierDecoder` ([frontier.md](frontier.md)) needs no
+table and is already more accurate than the lookup on these multi-block
+circuits.
 
 ## 9. Using it
 
@@ -451,4 +454,5 @@ uv run python -m docs.figures.make_figures      # regenerate Figures 1-4
 | `color_code/stim_backend.py` | `to_stim(prog, Noise)` |
 | `color_code/guppy_backend.py` | `to_guppy(prog)`, `run_selene(...)`; frame applied in Python |
 | `color_code/decoder.py` | weight-≤2 most-likely-error lookup decoder from the DEM |
+| `color_code/frontier.py` | Frontier decoder (approximate ML class), see [frontier.md](frontier.md) |
 | `docs/figures/make_figures.py` | redraws Figures 1–4 from the compiled program |
