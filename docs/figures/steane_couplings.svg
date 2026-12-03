@@ -1,0 +1,101 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 880 700' width='880' height='700'>
+<defs><marker id='arr-A' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='#d97706'/></marker><marker id='arr-B' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='#2563eb'/></marker><marker id='arr-swap' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='#7c3aed'/></marker><marker id='arr-bell' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='#6b7280'/></marker><marker id='arr-ink' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse'><path d='M0,0 L10,5 L0,10 z' fill='#1f2937'/></marker></defs>
+<rect width='100%' height='100%' fill='white'/>
+<text x='440.0' y='28.0' font-size='19' fill='#1f2937' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >SWAP-superdense round 0 on the Steane code: who talks to whom</text>
+<text x='440.0' y='52.0' font-size='13' fill='#4b5563' text-anchor='middle' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >every face gets its own Bell pair: A (X check) and B (Z check); numbers are CNOT layers 1–7</text>
+<polygon points='290.0,509.9 365.0,380.0 290.0,250.1 65.0,380.0' fill='#f6d5d1' stroke='#c98a83' stroke-width='2' stroke-linejoin='round'/>
+<polygon points='365.0,380.0 515.0,380.0 515.0,120.2 290.0,250.1' fill='#d3ebd4' stroke='#7fb183' stroke-width='2' stroke-linejoin='round'/>
+<polygon points='515.0,639.8 515.0,380.0 365.0,380.0 290.0,509.9' fill='#d3d8f0' stroke='#8792c9' stroke-width='2' stroke-linejoin='round'/>
+<text x='215.0' y='473.0' font-size='14' fill='#c98a83' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >f0</text>
+<text x='440.0' y='343.1' font-size='14' fill='#7fb183' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >f1</text>
+<text x='440.0' y='602.9' font-size='14' fill='#8792c9' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >f2</text>
+<line x1='260.0' y1='380.0' x2='170.0' y2='380.0' stroke='#6b7280' stroke-width='2.5' stroke-linecap='round' stroke-dasharray='5,4'/>
+<line x1='417.5' y1='289.1' x2='462.5' y2='211.1' stroke='#6b7280' stroke-width='2.5' stroke-linecap='round' stroke-dasharray='5,4'/>
+<line x1='417.5' y1='470.9' x2='462.5' y2='548.9' stroke='#6b7280' stroke-width='2.5' stroke-linecap='round' stroke-dasharray='5,4'/>
+<line x1='170.0' y1='380.0' x2='273.2' y2='491.7' stroke='#2563eb' stroke-width='2.6' stroke-linecap='round'/>
+<rect x='222.4' y='443.7' width='29.6' height='18' rx='5' fill='white' stroke='#2563eb' stroke-width='1.2'/>
+<text x='237.2' y='452.7' font-size='12' fill='#2563eb' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >2·6</text>
+<line x1='260.0' y1='380.0' x2='350.3' y2='380.0' stroke='#d97706' stroke-width='2.6' stroke-linecap='round'/>
+<rect x='304.0' y='371.0' width='29.6' height='18' rx='5' fill='white' stroke='#d97706' stroke-width='1.2'/>
+<text x='318.8' y='380.0' font-size='12' fill='#d97706' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >3·5</text>
+<line x1='170.0' y1='380.0' x2='273.2' y2='268.3' stroke='#2563eb' stroke-width='2.6' stroke-linecap='round'/>
+<rect x='222.4' y='298.3' width='29.6' height='18' rx='5' fill='white' stroke='#2563eb' stroke-width='1.2'/>
+<text x='237.2' y='307.3' font-size='12' fill='#2563eb' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >3·5</text>
+<line x1='170.0' y1='380.0' x2='79.7' y2='380.0' stroke='#7c3aed' stroke-width='4' stroke-linecap='round' stroke-dasharray='7,4'/>
+<rect x='96.4' y='371.0' width='29.6' height='18' rx='5' fill='white' stroke='#7c3aed' stroke-width='1.2'/>
+<text x='111.2' y='380.0' font-size='12' fill='#7c3aed' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >4 ⇄</text>
+<line x1='417.5' y1='289.1' x2='372.4' y2='367.3' stroke='#d97706' stroke-width='2.6' stroke-linecap='round'/>
+<rect x='373.3' y='331.0' width='29.6' height='18' rx='5' fill='white' stroke='#d97706' stroke-width='1.2'/>
+<text x='388.1' y='340.0' font-size='12' fill='#d97706' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >2·6</text>
+<line x1='462.5' y1='211.1' x2='507.6' y2='356.4' stroke='#2563eb' stroke-width='2.6' stroke-linecap='round'/>
+<rect x='477.1' y='296.7' width='29.6' height='18' rx='5' fill='white' stroke='#2563eb' stroke-width='1.2'/>
+<text x='491.9' y='305.7' font-size='12' fill='#2563eb' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >2·6</text>
+<line x1='462.5' y1='211.1' x2='507.6' y2='132.9' stroke='#2563eb' stroke-width='2.6' stroke-linecap='round'/>
+<rect x='477.1' y='151.2' width='29.6' height='18' rx='5' fill='white' stroke='#2563eb' stroke-width='1.2'/>
+<text x='491.9' y='160.2' font-size='12' fill='#2563eb' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >3·5</text>
+<line x1='462.5' y1='211.1' x2='314.1' y2='244.6' stroke='#7c3aed' stroke-width='4' stroke-linecap='round' stroke-dasharray='7,4'/>
+<rect x='351.1' y='223.9' width='29.6' height='18' rx='5' fill='white' stroke='#7c3aed' stroke-width='1.2'/>
+<text x='365.9' y='232.9' font-size='12' fill='#7c3aed' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >4 ⇄</text>
+<line x1='462.5' y1='548.9' x2='507.6' y2='627.1' stroke='#2563eb' stroke-width='2.6' stroke-linecap='round'/>
+<rect x='477.1' y='590.8' width='29.6' height='18' rx='5' fill='white' stroke='#2563eb' stroke-width='1.2'/>
+<text x='491.9' y='599.8' font-size='12' fill='#2563eb' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >2·6</text>
+<line x1='462.5' y1='548.9' x2='507.6' y2='403.6' stroke='#2563eb' stroke-width='2.6' stroke-linecap='round'/>
+<rect x='477.1' y='445.3' width='29.6' height='18' rx='5' fill='white' stroke='#2563eb' stroke-width='1.2'/>
+<text x='491.9' y='454.3' font-size='12' fill='#2563eb' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >3·5</text>
+<line x1='417.5' y1='470.9' x2='372.4' y2='392.7' stroke='#7c3aed' stroke-width='4' stroke-linecap='round' stroke-dasharray='7,4'/>
+<rect x='373.3' y='411.0' width='29.6' height='18' rx='5' fill='white' stroke='#7c3aed' stroke-width='1.2'/>
+<text x='388.1' y='420.0' font-size='12' fill='#7c3aed' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >4 ⇄</text>
+<line x1='462.5' y1='548.9' x2='314.1' y2='515.4' stroke='#7c3aed' stroke-width='4' stroke-linecap='round' stroke-dasharray='7,4'/>
+<rect x='351.1' y='518.1' width='29.6' height='18' rx='5' fill='white' stroke='#7c3aed' stroke-width='1.2'/>
+<text x='365.9' y='527.1' font-size='12' fill='#7c3aed' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >4 ⇄</text>
+<rect x='247.0' y='367.0' width='26' height='26' rx='4' fill='#d97706' stroke='none' stroke-width='1.5'/>
+<text x='260.0' y='380.0' font-size='14' fill='white' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >A</text>
+<rect x='157.0' y='367.0' width='26' height='26' rx='4' fill='#2563eb' stroke='none' stroke-width='1.5'/>
+<text x='170.0' y='380.0' font-size='14' fill='white' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >B</text>
+<rect x='404.5' y='276.1' width='26' height='26' rx='4' fill='#d97706' stroke='none' stroke-width='1.5'/>
+<text x='417.5' y='289.1' font-size='14' fill='white' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >A</text>
+<rect x='449.5' y='198.1' width='26' height='26' rx='4' fill='#2563eb' stroke='none' stroke-width='1.5'/>
+<text x='462.5' y='211.1' font-size='14' fill='white' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >B</text>
+<rect x='404.5' y='457.9' width='26' height='26' rx='4' fill='#d97706' stroke='none' stroke-width='1.5'/>
+<text x='417.5' y='470.9' font-size='14' fill='white' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >A</text>
+<rect x='449.5' y='535.9' width='26' height='26' rx='4' fill='#2563eb' stroke='none' stroke-width='1.5'/>
+<text x='462.5' y='548.9' font-size='14' fill='white' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >B</text>
+<circle cx='65.0' cy='380.0' r='17' fill='#e3c565' stroke='#5b4a12' stroke-width='2'/>
+<text x='65.0' y='380.0' font-size='13' fill='#5b4a12' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >q0</text>
+<circle cx='290.0' cy='250.1' r='17' fill='#e3c565' stroke='#5b4a12' stroke-width='2'/>
+<text x='290.0' y='250.1' font-size='13' fill='#5b4a12' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >q1</text>
+<circle cx='365.0' cy='380.0' r='17' fill='#e3c565' stroke='#5b4a12' stroke-width='2'/>
+<text x='365.0' y='380.0' font-size='13' fill='#5b4a12' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >q2</text>
+<circle cx='290.0' cy='509.9' r='17' fill='#e3c565' stroke='#5b4a12' stroke-width='2'/>
+<text x='290.0' y='509.9' font-size='13' fill='#5b4a12' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >q3</text>
+<circle cx='515.0' cy='120.2' r='17' fill='#e3c565' stroke='#5b4a12' stroke-width='2'/>
+<text x='515.0' y='120.2' font-size='13' fill='#5b4a12' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >q4</text>
+<circle cx='515.0' cy='380.0' r='17' fill='#e3c565' stroke='#5b4a12' stroke-width='2'/>
+<text x='515.0' y='380.0' font-size='13' fill='#5b4a12' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >q5</text>
+<circle cx='515.0' cy='639.8' r='17' fill='#e3c565' stroke='#5b4a12' stroke-width='2'/>
+<text x='515.0' y='639.8' font-size='13' fill='#5b4a12' text-anchor='middle' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >q6</text>
+<text x='590.0' y='110.0' font-size='15' fill='#1f2937' text-anchor='start' dominant-baseline='central' font-weight='bold' font-family='Helvetica, Arial, sans-serif' >Legend</text>
+<rect x='592.0' y='132.0' width='16' height='16' rx='4' fill='#d97706' stroke='none' stroke-width='1.5'/>
+<text x='622.0' y='140.0' font-size='12.5' fill='#1f2937' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >A: X-check ancilla, starts in |+⟩</text>
+<rect x='592.0' y='158.0' width='16' height='16' rx='4' fill='#2563eb' stroke='none' stroke-width='1.5'/>
+<text x='622.0' y='166.0' font-size='12.5' fill='#1f2937' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >B: Z-check ancilla, starts in |0⟩</text>
+<line x1='590.0' y1='192.0' x2='612.0' y2='192.0' stroke='#6b7280' stroke-width='2.6' stroke-linecap='round' stroke-dasharray='5,4'/>
+<text x='622.0' y='192.0' font-size='12.5' fill='#1f2937' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >CX(A,B) at layers 1 and 7 (Bell pair)</text>
+<line x1='590.0' y1='218.0' x2='612.0' y2='218.0' stroke='#d97706' stroke-width='2.6' stroke-linecap='round'/>
+<text x='622.0' y='218.0' font-size='12.5' fill='#1f2937' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >data→A at layer k, A→data at 8−k</text>
+<line x1='590.0' y1='244.0' x2='612.0' y2='244.0' stroke='#2563eb' stroke-width='2.6' stroke-linecap='round'/>
+<text x='622.0' y='244.0' font-size='12.5' fill='#1f2937' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >data→B at layer k, B→data at 8−k</text>
+<line x1='590.0' y1='270.0' x2='612.0' y2='270.0' stroke='#7c3aed' stroke-width='4' stroke-linecap='round' stroke-dasharray='7,4'/>
+<text x='622.0' y='270.0' font-size='12.5' fill='#1f2937' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >single CNOT ancilla→data at 4,</text>
+<text x='622.0' y='296.0' font-size='12.5' fill='#1f2937' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >then SWAP by relabelling (⇄)</text>
+<text x='590.0' y='340.0' font-size='12.5' fill='#374151' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >Every data qubit of a face couples to</text>
+<text x='590.0' y='360.0' font-size='12.5' fill='#374151' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >exactly one of its two ancillas.</text>
+<text x='590.0' y='380.0' font-size='12.5' fill='#374151' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >In the Steane code only the centre q2</text>
+<text x='590.0' y='400.0' font-size='12.5' fill='#374151' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >is on A's sublattice, so each face</text>
+<text x='590.0' y='420.0' font-size='12.5' fill='#374151' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >splits 1 (on A) + 3 (on B).</text>
+<text x='590.0' y='440.0' font-size='12.5' fill='#374151' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' ></text>
+<text x='590.0' y='460.0' font-size='12.5' fill='#374151' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >Each face measures X⊗4 and Z⊗4 at once:</text>
+<text x='590.0' y='480.0' font-size='12.5' fill='#374151' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >Z parity → Z_A Z_B (layers 2–4),</text>
+<text x='590.0' y='500.0' font-size='12.5' fill='#374151' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >X parity → X_A X_B (layers 4–6),</text>
+<text x='590.0' y='520.0' font-size='12.5' fill='#374151' text-anchor='start' dominant-baseline='central' font-weight='normal' font-family='Helvetica, Arial, sans-serif' >Bell measurement reads both (7, then M).</text>
+</svg>

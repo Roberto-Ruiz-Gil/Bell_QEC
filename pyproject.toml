@@ -1,0 +1,22 @@
+[project]
+name = "logical-mermin"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "clifft>=0.14.0",
+    "guppyft>=0.7.1",
+    "guppylang==1.2.3",
+    "numpy>=2.5.5",
+    "stim>=1.16.0",
+    "sympy>=1.14.0",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
