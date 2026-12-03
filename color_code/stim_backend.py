@@ -63,8 +63,8 @@ def to_stim(prog: Program, noise: Noise = Noise()) -> stim.Circuit:
             live.update(t)
             if noise.p_reset:
                 c.append("X_ERROR" if op.name == "R" else "Z_ERROR", t, noise.p_reset)
-        elif op.name == "H":
-            c.append("H", t)
+        elif op.name in ("H", "S", "S_DAG"):
+            c.append(op.name, t)
             if noise.p1:
                 c.append("DEPOLARIZE1", t, noise.p1)
         elif op.name in ("CX", "CZ"):

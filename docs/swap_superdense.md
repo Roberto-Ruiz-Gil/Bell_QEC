@@ -189,7 +189,64 @@ three on the B side (`d e f`, or two of them plus c). The A half of the Bell
 pair touches one data qubit (Figure 1). The circuit still measures both checks, since
 the split only decides which ancilla carries which half of the parity.
 
-## 7. Decoding the distance-3 case: the lookup decoder
+## 7. Transversal logical gates: H, S, CNOT
+
+The colour code is self-dual and its faces split evenly between two
+colours, so H, S and CNOT are transversal: one physical gate per data
+qubit, with no ancillas and no syndrome extraction needed in between
+(`color_code/gadgets.py`).
+
+| logical | physical | what happens to the checks |
+|---|---|---|
+| H̄ | H on every data qubit | X check ↔ Z check of each face |
+| S̄ (S̄†) | S on α = {0, 2, 4, 6}, S† on β = {1, 3, 5} (swapped for S̄†) | X_f → +X_f Z_f; Z checks unchanged |
+| CNOT̄ (c→t) | CX from data qubit q of c to qubit q of t | X_f^c → X_f^c X_f^t, Z_f^t → Z_f^c Z_f^t |
+
+**The S split.** α and β 2-colour the boundary of every face, so each face
+has half its qubits on each side. Then `S` on α and `S†` on β maps
+`X_f → X_f Z_f` with sign +1. On the logical support L = (0, 1, 4) it gives
+i^(|L∩α| − |L∩β|) = i¹: exactly S̄, not S̄†. `ColorCode.s_split` computes
+the colouring for any triangular code and swaps the colours if needed. For
+Steane it is your notebook's `gr_alpha` / `gr_beta`.
+
+**What a gate does to the detectors.** The gate changes which operator the
+next syndrome round measures, so `Block.last` (the value each check was
+last seen to have) is updated with the same rule as the table:
+
+* after H̄, the next X outcome of a face is compared with the face's old
+  Z value, and vice versa;
+* after S̄, the next X outcome is compared with old X ⊕ old Z;
+* after CNOT̄, the control's next X outcome is compared with
+  (control X ⊕ target X), and the target's next Z outcome with
+  (target Z ⊕ control Z).
+
+The last rule is the important one: **after a CNOT, a detector's
+definition involves measurements from both blocks.** The detectors carry
+the correlation, not the decoder.
+
+**Observables.** After a CNOT, Z̄₀ alone may be random while Z̄₀Z̄₁ is
+fixed (a Bell pair). `LogicalCircuit.compile` therefore tracks the
+stabilizers of the *logical* state, as Pauli strings over the blocks
+(`stim.PauliString`). The gates update them, and each readout strips its
+block from every stabilizer. A stabilizer with no blocks left is a parity of
+readouts with a known value, which becomes an observable together with its
+noiseless sign (`observable_expected`; S̄S̄|+⟩ reads −1). Every readout,
+deterministic or not, is also kept in `prog.logical_readouts`, and
+`prog.readout_values(raw)` gives the frame-corrected logical bits.
+
+**Checked** (in `tests/test_color_code.py`):
+
+* For gate sequences on 1–3 blocks of the Steane code and the d=5 code,
+  the physical state was compared with a logical-level simulation: every
+  logical Pauli has the same expectation value, sign included, and every
+  check is still +1.
+* Circuits with gates are deterministic without noise, and the absolute
+  logical values are right.
+* Circuit distance stays 3 with H, S·S, S·S† and CNOT (with or without a
+  syndrome round before the CNOT), and the logical error rate scales as p².
+* The Guppy program runs on Selene, including S and S†.
+
+## 8. Decoding the distance-3 case: the lookup decoder
 
 The Steane lookup table you know maps a 6-bit syndrome to a single-qubit
 correction. That works for one perfect syndrome round. Here the
@@ -252,11 +309,62 @@ ler, fails = logical_error_rate(circuit, 100_000, decoder=dec)   # ≈ 1.3e-3
 
 # Raw bits from Selene or hardware: same program, same decoder.
 dets = np.array([prog.detector_bits(list(shot)) for shot in raw], dtype=np.uint8)
-zbar = np.array([prog.observable_bits(list(shot))[0] for shot in raw])
-decoded = zbar ^ dec.decode_batch(dets)        # 0 = logical |0> survived
+flip = np.array([prog.observable_bits(list(shot))[0] for shot in raw])
+decoded = flip ^ dec.decode_batch(dets)        # 0 = logical |0> survived
 ```
 
-## 8. Using it
+`observable_bits` reports each observable relative to its noiseless value
+(0 = as expected), the same convention as detectors and stim's samplers. A
+decoder prediction can therefore be XORed straight in. For several
+observables, `decode_batch` returns a bitmask (bit k = observable k).
+
+### Decoding across a CNOT: both blocks at once
+
+After a transversal CNOT, one fault can show up in both blocks. An X error
+on the control before the gate is copied onto the target, and a measurement
+error in the control's last Z check enters the target's next Z detector.
+Because the detectors after the gate are defined across both blocks
+(section 7), the DEM of the whole circuit already contains these
+**cross-block fault mechanisms**. The lookup decoder is built from that one
+DEM, so it decodes both blocks together without any special handling.
+
+To see why this matters, compare it with decoding each block on its own.
+Each block gets a table built from the same faults, restricted to its own
+detectors and its own readout. Circuit: |0̄⟩|0̄⟩, one round, CNOT̄, two
+rounds, Z̄ readout of both blocks. Of its 1,125 fault mechanisms, 849 touch
+detectors in both blocks.
+
+| p | joint lookup | each block separately |
+|---|---|---|
+| 2·10⁻³ | 2.2·10⁻² | 1.2·10⁻¹ |
+| 10⁻³ | 4.6·10⁻³ | 6.6·10⁻² |
+| 5·10⁻⁴ | 9.3·10⁻⁴ (×4.9 per halving: p²) | 3.6·10⁻² (×1.8: ≈ p) |
+
+Joint decoding keeps circuit distance 3 and quadratic suppression. Separate
+decoding fails at first order: restricted to one block, two different single
+faults can show the same detector pattern but flip that block's readout
+differently, and only the other block's detectors tell them apart. The |+̄⟩|+̄⟩
+version with X readout gives the same picture (3.6·10⁻³ joint vs 5.7·10⁻²
+separate at p = 10⁻³).
+
+**Is the lookup table still feasible?** Yes for d = 3 circuits of modest
+size. The table holds about (number of fault mechanisms)²/2 entries at
+roughly 200 bytes each:
+
+| circuit (Steane) | fault mechanisms | table entries | build | memory |
+|---|---|---|---|---|
+| memory, 1 block, 3 rounds | 531 | 78 k | 0.05 s | ~10 MiB |
+| H̄, 1 block, 4 rounds | 677 | 147 k | 0.4 s | 28 MiB |
+| CNOT̄, 2 blocks, 3 rounds | 1,125 | 501 k | 0.3 s | ~100 MiB |
+| GHZ, 3 blocks, 4 rounds | 2,250 | 2.3 M | 6 s | 450 MiB |
+| GHZ, 3 blocks, 8 rounds | 4,374 | 9.0 M | 26 s | 1.8 GiB |
+
+Each table is built once per circuit and noise model and reused for every
+shot. Past a few thousand mechanisms (around 3 blocks × 8 rounds) the
+quadratic growth makes it impractical. At that point use a decoder that
+scales on the same DEM (Tesseract, BP-OSD), or decode in time windows.
+
+## 9. Using it
 
 Setup, once, from the repository root:
 
@@ -274,21 +382,29 @@ whole blocks, and `syndrome` runs all the given blocks' faces in parallel.
 from color_code import LogicalCircuit, steane, triangular
 
 lc = LogicalCircuit(steane(), n_blocks=2)
-lc.prepare(0, "Z")            # |0̄>: data in |0>, Bell-flag X checks
-lc.prepare(1, "X")            # |+̄>: data in |+>, Bell-flag Z checks
-lc.syndrome(rounds=3)         # 3 SWAP-superdense rounds on both blocks
-lc.measure(0, "Z")            # observable 0
-lc.measure(1, "X")            # observable 1
+lc.prepare(0, "X")            # |+̄>: data in |+>, Bell-flag Z checks
+lc.prepare(1, "Z")            # |0̄>: data in |0>, Bell-flag X checks
+lc.syndrome(rounds=2)         # SWAP-superdense rounds on both blocks
+lc.cx(0, 1)                   # transversal CNOT: Bell pair (X0 X1, Z0 Z1)
+lc.h(0)                       # transversal H: now Z0 X1 and X0 Z1
+lc.syndrome(rounds=2)
+lc.measure(0, "Z")            # each readout is random on its own ...
+lc.measure(1, "X")            # ... but Z0 X1 = +1: observable 0
 
 prog = lc.compile()           # swap=False gives the plain superdense circuit
 ```
+
+Gates: `h(*blocks)`, `s(*blocks)`, `sdg(*blocks)`, `cx(control, target)`.
+Readouts are in Z or X. `compile` declares as observables exactly the
+readout parities that are deterministic without faults (here one: Z̄₀X̄₁),
+and lists every readout in `prog.logical_readouts`.
 
 `memory(code, rounds, basis)` is shorthand for prepare → rounds → measure
 on one block. Use `triangular(5)` or `triangular(7)` in place of `steane()`
 for larger codes.
 
 **Look at what was built.** `prog.ops` is the gate list on ion slots
-(`R RX H CX CZ M MX TICK`). `prog.detectors` and `prog.observables` are
+(`R RX H S S_DAG CX CZ M MX TICK`). `prog.detectors` and `prog.observables` are
 parities of raw measurement indices, with the Pauli frame folded in, and
 `prog.meas_labels` names every measurement. For a picture of the whole
 circuit:
@@ -319,19 +435,19 @@ into, so it is not directly comparable to `Noise.p1`.
 **Check and redraw.**
 
 ```bash
-uv run pytest                                   # 31 checks, ~10 s
+uv run pytest                                   # 71 checks, ~15 s
 uv run python -m color_code.memory_demo         # distance, error rates, Selene
 uv run python -m docs.figures.make_figures      # regenerate Figures 1-4
 ```
 
-## 9. Code map
+## 10. Code map
 
 | file | contents |
 |---|---|
 | `color_code/code.py` | `ColorCode` (coords, faces, hex positions), `steane()`, `triangular(d)` |
 | `color_code/program.py` | backend-agnostic gate list + Pauli frame + detectors/observables |
-| `color_code/gadgets.py` | `prepare` (Bell-flag), `syndrome_round` (SWAP-superdense), `measure` |
-| `color_code/logical.py` | `LogicalCircuit` → `Program` |
+| `color_code/gadgets.py` | `prepare` (Bell-flag), `syndrome_round` (SWAP-superdense), `transversal_h/_s/_cx`, `measure` |
+| `color_code/logical.py` | `LogicalCircuit` → `Program`; tracks the logical state to declare observables |
 | `color_code/stim_backend.py` | `to_stim(prog, Noise)` |
 | `color_code/guppy_backend.py` | `to_guppy(prog)`, `run_selene(...)`; frame applied in Python |
 | `color_code/decoder.py` | weight-≤2 most-likely-error lookup decoder from the DEM |

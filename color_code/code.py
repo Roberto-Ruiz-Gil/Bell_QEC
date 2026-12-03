@@ -71,6 +71,50 @@ class ColorCode:
         return tuple({self.position(f, q): q for q in face.qubits}
                      for f, face in enumerate(self.faces))
 
+    @cached_property
+    def s_split(self) -> tuple[tuple[int, ...], tuple[int, ...]]:
+        """(alpha, beta): S on alpha and S-dagger on beta is the logical S.
+
+        alpha and beta 2-colour the qubits so that neighbours around every
+        face's boundary differ, which puts half of every face on each side.
+        Then each X check maps to +X_f Z_f (a stabilizer), and the logical X
+        (support L) maps to i^(|L & alpha| - |L & beta|) X Z: logical S
+        when that exponent is 1 mod 4. The colours are swapped to make it so.
+        For the Steane code: alpha = {0, 2, 4, 6}, beta = {1, 3, 5}.
+        """
+        adj: dict[int, set[int]] = {q: set() for q in range(self.n)}
+        for f, face in enumerate(self.faces):
+            cx, cy = face.center
+            ring = sorted(face.qubits, key=lambda q: math.atan2(self.coords[q][1] - cy,
+                                                               self.coords[q][0] - cx))
+            for a, b in zip(ring, ring[1:] + ring[:1]):
+                adj[a].add(b)
+                adj[b].add(a)
+        colour: dict[int, int] = {}
+        for start in range(self.n):
+            if start in colour:
+                continue
+            colour[start], stack = 0, [start]
+            while stack:
+                q = stack.pop()
+                for r in adj[q]:
+                    if r not in colour:
+                        colour[r] = 1 - colour[q]
+                        stack.append(r)
+                    elif colour[r] == colour[q]:
+                        raise ValueError("face boundaries are not 2-colourable")
+        alpha = tuple(q for q in range(self.n) if colour[q] == 0)
+        beta = tuple(q for q in range(self.n) if colour[q] == 1)
+        for f, face in enumerate(self.faces):
+            if 2 * len(set(face.qubits) & set(alpha)) != len(face.qubits):
+                raise ValueError(f"face {f} is not split evenly by the S colouring")
+        k = (len(set(self.logical) & set(alpha)) - len(set(self.logical) & set(beta))) % 4
+        if k == 3:
+            alpha, beta = beta, alpha
+        elif k != 1:
+            raise ValueError("transversal S does not act as a logical phase gate")
+        return alpha, beta
+
     def stabilizers(self) -> list[str]:
         """X checks then Z checks, as Pauli strings, in face order."""
         return [

@@ -132,3 +132,148 @@ def test_d5_circuit_distance_is_five(basis):
     # Bell-flag preparation + SWAP-superdense keep the full code distance.
     c = to_stim(memory(triangular(5), 1, basis).compile(), Noise.uniform(1e-3))
     assert circuit_distance(c, 5) == 5
+
+
+# ----------------------------------------------------------------- logical gates
+
+from itertools import product as _product
+
+from color_code.gadgets import Block, transversal_cx, transversal_h, transversal_s
+from color_code.program import Program
+
+_GATES = {"h", "s", "sdg", "cx"}
+
+
+def _lift(code, n_blocks, pauli: stim.PauliString) -> stim.PauliString:
+    """A logical Pauli over blocks as a physical Pauli (Y = i X Z on each block)."""
+    out = stim.PauliString(code.n * n_blocks) * pauli.sign
+    for b in range(n_blocks):
+        if pauli[b] == 0:
+            continue
+        xs, zs = stim.PauliString(code.n * n_blocks), stim.PauliString(code.n * n_blocks)
+        for q in code.logical:
+            xs[b * code.n + q] = "X"
+            zs[b * code.n + q] = "Z"
+        out *= {1: xs, 3: zs, 2: 1j * xs * zs}[pauli[b]]
+    return out
+
+
+def _physical_vs_logical(code, bases, gates):
+    """Every logical Pauli has the same expectation physically as in a logical simulation."""
+    nb, n = len(bases), code.n
+    stabs = []
+    for b, basis in enumerate(bases):
+        for face in code.faces:
+            for p in "XZ":
+                s = stim.PauliString(n * nb)
+                for q in face.qubits:
+                    s[b * n + q] = p
+                stabs.append(s)
+        stabs.append(_lift(code, nb, stim.PauliString("_" * b + basis + "_" * (nb - b - 1))))
+    phys = stim.TableauSimulator()
+    phys.do(stim.Tableau.from_stabilizers(stabs).to_circuit())
+    prog = Program()
+    prog.alloc_many(n * nb)
+    blocks = [Block(code, list(range(b * n, (b + 1) * n)), index=b) for b in range(nb)]
+    logical = stim.TableauSimulator()
+    for b, basis in enumerate(bases):
+        if basis == "X":
+            logical.h(b)
+    for name, *targets in gates:
+        if name == "h":
+            transversal_h(prog, [blocks[t] for t in targets])
+        elif name in ("s", "sdg"):
+            transversal_s(prog, [blocks[t] for t in targets], dagger=name == "sdg")
+        else:
+            transversal_cx(prog, [(blocks[targets[0]], blocks[targets[1]])])
+        logical.do(stim.Circuit(f"{ {'h': 'H', 's': 'S', 'sdg': 'S_DAG', 'cx': 'CX'}[name]} "
+                                + " ".join(map(str, targets))))
+    phys.do(to_stim(prog))
+    for letters in _product("_XYZ", repeat=nb):
+        p = stim.PauliString("".join(letters))
+        assert phys.peek_observable_expectation(_lift(code, nb, p)) == \
+            logical.peek_observable_expectation(p), (letters, gates)
+    for b in range(nb):  # every check is still a +1 stabilizer
+        for face in code.faces:
+            for p in "XZ":
+                s = stim.PauliString(n * nb)
+                for q in face.qubits:
+                    s[b * n + q] = p
+                assert phys.peek_observable_expectation(s) == 1
+
+
+def test_s_split_matches_notebook():
+    assert steane().s_split == ((0, 2, 4, 6), (1, 3, 5))
+
+
+@pytest.mark.parametrize("code", [steane(), triangular(5)], ids=lambda c: c.name)
+@pytest.mark.parametrize("bases,gates", [
+    ("Z", [("h", 0)]),
+    ("X", [("h", 0)]),
+    ("X", [("s", 0)]),
+    ("X", [("sdg", 0)]),
+    ("X", [("s", 0), ("h", 0), ("s", 0)]),
+    ("XZ", [("cx", 0, 1)]),
+    ("XX", [("s", 0), ("cx", 0, 1)]),
+    ("XX", [("s", 1), ("cx", 0, 1), ("h", 0)]),
+    ("XZZ", [("cx", 0, 1), ("cx", 1, 2), ("s", 2), ("h", 1)]),
+], ids=str)
+def test_transversal_gates_act_as_logical_gates(code, bases, gates):
+    _physical_vs_logical(code, bases, gates)
+
+
+def _gate_circuits(code):
+    L = lambda n=1: LogicalCircuit(code, n)
+    return {
+        "h": L().prepare(0, "Z").syndrome().h(0).syndrome().measure(0, "X"),
+        "ss": L().prepare(0, "X").syndrome().s(0).syndrome().s(0).syndrome().measure(0, "X"),
+        "s_sdg": L().prepare(0, "X").s(0).syndrome().sdg(0).syndrome().measure(0, "X"),
+        "bell_zz": L(2).prepare(0, "X").prepare(1, "Z").syndrome().cx(0, 1).syndrome()
+                       .measure(0, "Z").measure(1, "Z"),
+        "bell_xx": L(2).prepare(0, "X").prepare(1, "Z").syndrome().cx(0, 1).syndrome()
+                       .measure(0, "X").measure(1, "X"),
+        "cx_00": L(2).prepare(0, "Z").prepare(1, "Z").cx(0, 1).syndrome(rounds=2)
+                     .measure(0, "Z").measure(1, "Z"),
+    }
+
+
+@pytest.mark.parametrize("code", [steane(), triangular(5)], ids=lambda c: c.name)
+@pytest.mark.parametrize("name", list(_gate_circuits(steane())))
+def test_gate_circuits_deterministic_with_correct_values(code, name):
+    prog = _gate_circuits(code)[name].compile()
+    c = to_stim(prog)
+    c.detector_error_model()
+    assert not c.compile_detector_sampler().sample(16, append_observables=True).any()
+    # stim reports flips; check absolute values on a reference shot too
+    assert not any(prog.observable_bits(list(c.reference_sample().astype(int))))
+    assert prog.observables
+
+
+def test_s_squared_reads_minus_one():
+    prog = _gate_circuits(steane())["ss"].compile()
+    assert prog.observable_expected == [1]
+
+
+@pytest.mark.parametrize("name", list(_gate_circuits(steane())))
+def test_gate_circuits_keep_distance_three(name):
+    c = to_stim(_gate_circuits(steane())[name].compile(), Noise.uniform(1e-3))
+    assert circuit_distance(c, 3) == 3
+
+
+def test_joint_lookup_after_cnot_is_quadratic():
+    rates = []
+    for p in (2e-3, 5e-4):
+        c = to_stim(_gate_circuits(steane())["cx_00"].compile(), Noise.uniform(p))
+        rates.append(logical_error_rate(c, 200_000, seed=4)[0])
+    slope = np.log(rates[0] / rates[1]) / np.log(4)
+    assert 1.7 < slope < 2.5, rates
+
+
+def test_guppy_runs_gate_circuits():
+    from color_code.guppy_backend import run_selene
+
+    for name in ("ss", "bell_xx"):
+        prog = _gate_circuits(steane())[name].compile()
+        for shot in run_selene(prog, 5, seed=3):
+            assert not any(prog.detector_bits(list(shot)))
+            assert not any(prog.observable_bits(list(shot)))

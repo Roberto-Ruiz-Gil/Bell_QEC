@@ -33,7 +33,7 @@ def main() -> None:
     raw = run_selene(prog, 5, seed=1)
     dets = np.array([prog.detector_bits(list(r)) for r in raw])
     print(f"Selene noiseless: {raw.shape[0]} shots, detectors fired {int(dets.sum())}, "
-          f"logical Z = {[int(prog.observable_bits(list(r))[0]) for r in raw]}")
+          f"logical flips = {[int(prog.observable_bits(list(r))[0]) for r in raw]}")
 
 
 if __name__ == "__main__":

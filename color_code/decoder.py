@@ -14,23 +14,38 @@ import numpy as np
 import stim
 
 
+def dem_faults(dem: stim.DetectorErrorModel) -> dict[tuple[int, int], float]:
+    """Independent fault mechanisms of a DEM: (detector bitset, observable bitset) -> probability.
+
+    Mechanisms with the same effect are merged (their probabilities combine
+    as independent XORs).
+    """
+    faults: dict[tuple[int, int], float] = {}
+    for inst in dem.flattened():
+        if inst.type != "error":
+            continue
+        p = inst.args_copy()[0]
+        det = obs = 0
+        for t in inst.targets_copy():
+            if t.is_relative_detector_id():
+                det ^= 1 << t.val
+            elif t.is_logical_observable_id():
+                obs ^= 1 << t.val
+        add_fault(faults, det, obs, p)
+    return faults
+
+
+def add_fault(faults: dict[tuple[int, int], float], det: int, obs: int, p: float) -> None:
+    q = faults.get((det, obs), 0.0)
+    faults[(det, obs)] = q * (1 - p) + p * (1 - q)
+
+
 class LookupDecoder:
-    def __init__(self, dem: stim.DetectorErrorModel, max_weight: int = 2):
-        faults: dict[tuple[int, int], float] = {}   # (det mask, obs mask) -> prob
-        for inst in dem.flattened():
-            if inst.type != "error":
-                continue
-            p = inst.args_copy()[0]
-            det = obs = 0
-            for t in inst.targets_copy():
-                if t.is_relative_detector_id():
-                    det ^= 1 << t.val
-                elif t.is_logical_observable_id():
-                    obs ^= 1 << t.val
-            # independent mechanisms with the same effect combine
-            q = faults.get((det, obs), 0.0)
-            faults[(det, obs)] = q * (1 - p) + p * (1 - q)
-        self.n_det = dem.num_detectors
+    def __init__(self, dem: stim.DetectorErrorModel | None = None, max_weight: int = 2,
+                 faults: dict[tuple[int, int], float] | None = None):
+        """Table from ``dem``, or from an explicit ``faults`` dict (see ``dem_faults``)."""
+        if faults is None:
+            faults = dem_faults(dem)
         best: dict[int, tuple[float, int]] = {0: (1.0, 0)}
 
         def offer(det, obs, p):

@@ -5,6 +5,8 @@
 - ``syndrome_round``: every X and Z check measured at once with the
   SWAP-superdense circuit (paper Fig. 1b), or the plain superdense circuit it
   is derived from (Fig. 8b) with ``swap=False``.
+- ``transversal_h``, ``transversal_s``, ``transversal_cx``: logical H, S
+  (S-dagger) and CNOT, one physical gate per data qubit.
 - ``measure``: transversal destructive readout of every data qubit.
 
 Each gadget acts on a list of blocks in parallel, appending to one
@@ -46,6 +48,8 @@ class Block:
     last: dict[tuple[str, int], int | None] = field(default_factory=dict)
     #: Time coordinate for detectors: increments with every check round.
     t: int = 0
+    #: Logical-qubit index of this block in its circuit.
+    index: int = 0
 
     def wires(self, face: int, table: dict[str, str]) -> dict[str, int]:
         """Wire letter -> slot of the face's data qubit on that wire (now)."""
@@ -63,11 +67,12 @@ class Block:
         """Note a new value of a check, emitting a detector if the old one is known."""
         old = self.last.get((basis, face))
         if old is not None:
-            prog.detector(old ^ value, (*self.center(face), self.t), kind or basis)
+            prog.detector(old ^ value, (*self.center(face), self.t), kind or basis, self.index)
         self.last[(basis, face)] = value
 
 
-def prepare(prog: Program, codes: Sequence[ColorCode], basis: str = "Z") -> list[Block]:
+def prepare(prog: Program, codes: Sequence[ColorCode], basis: str = "Z",
+            indices: Sequence[int] | None = None) -> list[Block]:
     """Logical |0> (``basis="Z"``) or |+> (``"X"``) on one new block per code.
 
     All data qubits start in |0> (|+>), which fixes every Z (X) check to +1
@@ -77,9 +82,9 @@ def prepare(prog: Program, codes: Sequence[ColorCode], basis: str = "Z") -> list
     The flags are deterministic and each gives a detector.
     """
     blocks = []
-    for code in codes:
+    for i, code in enumerate(codes):
         data = prog.alloc_many(code.n)
-        b = Block(code, data)
+        b = Block(code, data, index=indices[i] if indices else i)
         for f in range(code.n_faces):
             b.last[(basis, f)] = 0
         blocks.append(b)
@@ -139,7 +144,7 @@ def bell_flag_round(prog: Program, blocks: Sequence[Block], check: str,
     for i, (b, f, _, _, _) in enumerate(plan):
         syn, flag = out[2 * i], out[2 * i + 1]
         b.record(prog, check, f, syn)
-        prog.detector(flag, (*b.center(f), b.t), "flag")
+        prog.detector(flag, (*b.center(f), b.t), "flag", b.index)
     for b in {id(b): b for b, *_ in plan}.values():
         b.t += 1
 
@@ -224,14 +229,82 @@ def syndrome_round(prog: Program, blocks: Sequence[Block], swap: bool = True) ->
         b.t += 1
 
 
+def transversal_h(prog: Program, blocks: Sequence[Block]) -> None:
+    """Logical H on each block: H on every data qubit.
+
+    The code is self-dual, so H swaps every face's X check with its Z check;
+    the check history swaps with it, and the next round's detectors compare
+    X outcomes with the old Z values and vice versa.
+    """
+    prog.h(*[s for b in blocks for s in b.data])
+    prog.tick()
+    for b in blocks:
+        for f in range(b.code.n_faces):
+            b.last[("X", f)], b.last[("Z", f)] = b.last.get(("Z", f)), b.last.get(("X", f))
+
+
+def transversal_s(prog: Program, blocks: Sequence[Block], dagger: bool = False) -> None:
+    """Logical S (or S-dagger) on each block: S on ``code.s_split[0]``, S-dagger on the rest.
+
+    Every X check becomes ``X_f Z_f`` (with sign +1), so the new X-check value
+    is the XOR of the old X and Z values; Z checks are unchanged.
+    """
+    on, off = [], []
+    for b in blocks:
+        alpha, beta = b.code.s_split
+        if dagger:
+            alpha, beta = beta, alpha
+        on += [b.data[q] for q in alpha]
+        off += [b.data[q] for q in beta]
+    prog.s(*on)
+    prog.s(*off, dagger=True)
+    prog.tick()
+    for b in blocks:
+        for f in range(b.code.n_faces):
+            b.last[("X", f)] = _xor(b.last.get(("X", f)), b.last.get(("Z", f)))
+
+
+def transversal_cx(prog: Program, pairs: Sequence[tuple[Block, Block]]) -> None:
+    """Logical CNOT for each (control, target): CNOT between equal data qubits.
+
+    X checks spread from control to target and Z checks from target to
+    control, so afterwards the control's X-check value is the XOR of both
+    blocks' old X values, and the target's Z-check value the XOR of both old
+    Z values. Detectors after the gate therefore mix measurements of both
+    blocks: one fault before the gate can light up checks in both, and the
+    decoder has to see both blocks at once.
+    """
+    gates = []
+    for c, t in pairs:
+        if c.code != t.code:
+            raise ValueError("transversal CNOT needs two blocks of the same code")
+        gates += list(zip(c.data, t.data))
+    prog.cx(*gates)
+    prog.tick()
+    for c, t in pairs:
+        for f in range(c.code.n_faces):
+            cx_, tx = c.last.get(("X", f)), t.last.get(("X", f))
+            cz_, tz = c.last.get(("Z", f)), t.last.get(("Z", f))
+            c.last[("X", f)] = _xor(cx_, tx)
+            t.last[("Z", f)] = _xor(tz, cz_)
+
+
+def _xor(a: int | None, b: int | None) -> int | None:
+    """XOR of two check values; unknown if either is."""
+    return None if a is None or b is None else a ^ b
+
+
 def measure(prog: Program, blocks: Sequence[Block], basis: str = "Z") -> list[int]:
-    """Measure every data qubit in ``basis``; returns one observable index per block.
+    """Measure every data qubit in ``basis``; returns each block's logical readout.
 
     The checks of that basis are recomputed from the data outcomes and
-    compared with the last round (final detectors); the logical is the parity
-    over ``code.logical``.
+    compared with the last round (final detectors). The logical readout is
+    the parity over ``code.logical``, as a bitset of raw measurements; it is
+    also listed in ``prog.logical_readouts``. Whether it, or a product with
+    other readouts, is deterministic is decided by the caller
+    (``LogicalCircuit.compile`` tracks the logical state).
     """
-    obs = []
+    readouts = []
     for b in blocks:
         out = prog.measure(*b.data, basis=basis,
                            labels=tuple(f"data:{basis}{q}" for q in range(b.code.n)))
@@ -243,7 +316,8 @@ def measure(prog: Program, blocks: Sequence[Block], basis: str = "Z") -> list[in
         lg = 0
         for q in b.code.logical:
             lg ^= out[q]
-        obs.append(prog.observable(lg))
+        prog.logical_readouts.append((b.index, basis, lg))
+        readouts.append(lg)
         b.t += 1
     prog.tick()
-    return obs
+    return readouts

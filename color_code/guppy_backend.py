@@ -13,7 +13,7 @@ import numpy as np
 from guppylang import guppy
 from guppylang.std.builtins import array
 from guppylang.std.platform import output
-from guppylang.std.quantum import collect_measurements, cx, cz, h, measure, qubit
+from guppylang.std.quantum import collect_measurements, cx, cz, h, measure, qubit, s, sdg
 
 from color_code.program import Program
 
@@ -41,14 +41,20 @@ def to_guppy(prog: Program):
         for op in ops:
             name, t = op.name, op.targets
             if name == "R" or name == "RX":
-                for s in t:
+                for sl in t:
                     q = qubit()
                     if name == "RX":
                         h(q)
-                    qs[s] = q
+                    qs[sl] = q
             elif name == "H":
-                for s in t:
-                    h(qs[s])
+                for sl in t:
+                    h(qs[sl])
+            elif name == "S":
+                for sl in t:
+                    s(qs[sl])
+            elif name == "S_DAG":
+                for sl in t:
+                    sdg(qs[sl])
             elif name == "CX":
                 for i in range(0, len(t), 2):
                     cx(qs[t[i]], qs[t[i + 1]])
@@ -56,8 +62,8 @@ def to_guppy(prog: Program):
                 for i in range(0, len(t), 2):
                     cz(qs[t[i]], qs[t[i + 1]])
             elif name == "M" or name == "MX":
-                for s in t:
-                    q = qs.pop(s)
+                for sl in t:
+                    q = qs.pop(sl)
                     if name == "MX":
                         h(q)
                     outcomes.append(measure(q))

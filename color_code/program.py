@@ -38,7 +38,7 @@ def bits(mask: int) -> list[int]:
 
 @dataclass(frozen=True)
 class Op:
-    #: One of R, RX, H, CX, CZ, M, MX, TICK.
+    #: One of R, RX, H, S, S_DAG, CX, CZ, M, MX, TICK.
     name: str
     targets: tuple[int, ...] = ()
 
@@ -51,6 +51,8 @@ class Detector:
     coords: tuple[float, ...] = ()
     #: e.g. "X", "Z", "flag".
     kind: str = ""
+    #: Logical block whose check (or flag) this detector watches.
+    block: int = 0
 
 
 @dataclass
@@ -58,8 +60,14 @@ class Program:
     ops: list[Op] = field(default_factory=list)
     n_meas: int = 0
     detectors: list[Detector] = field(default_factory=list)
-    #: Bitsets of raw measurements, one per logical observable.
+    #: Bitsets of raw measurements, one per logical observable: a parity of
+    #: logical readouts that is deterministic without faults.
     observables: list[int] = field(default_factory=list)
+    #: The noiseless value of each observable (a logical outcome can be -1).
+    observable_expected: list[int] = field(default_factory=list)
+    #: Every destructive logical readout, deterministic or not, in program
+    #: order: (block, basis, bitset of raw measurements).
+    logical_readouts: list[tuple[int, str, int]] = field(default_factory=list)
     #: Labels of each measurement, for reading Guppy output.
     meas_labels: list[str] = field(default_factory=list)
     #: Pauli frame per slot: slot -> [x_mask, z_mask].
@@ -110,6 +118,13 @@ class Program:
             f[0], f[1] = f[1], f[0]
         self.ops.append(Op("H", slots))
 
+    def s(self, *slots: int, dagger: bool = False) -> None:
+        """S (or S-dagger). Either maps a pending X to Y = XZ in the frame."""
+        for sl in slots:
+            f = self._fr(sl)
+            f[1] ^= f[0]
+        self.ops.append(Op("S_DAG" if dagger else "S", slots))
+
     def cx(self, *pairs: tuple[int, int]) -> None:
         flat = []
         for c, t in pairs:
@@ -159,13 +174,15 @@ class Program:
 
     # ----- annotations -----------------------------------------------------
 
-    def detector(self, mask: int, coords: tuple[float, ...] = (), kind: str = "") -> None:
+    def detector(self, mask: int, coords: tuple[float, ...] = (), kind: str = "",
+                 block: int = 0) -> None:
         if mask == 0:
             raise ValueError("empty detector")
-        self.detectors.append(Detector(mask, coords, kind))
+        self.detectors.append(Detector(mask, coords, kind, block))
 
-    def observable(self, mask: int) -> int:
+    def observable(self, mask: int, expected: int = 0) -> int:
         self.observables.append(mask)
+        self.observable_expected.append(expected)
         return len(self.observables) - 1
 
     # ----- post-processing of raw shots ------------------------------------
@@ -175,7 +192,16 @@ class Program:
         return [_parity(d.mask, raw) for d in self.detectors]
 
     def observable_bits(self, raw: list[int]) -> list[int]:
-        return [_parity(m, raw) for m in self.observables]
+        """Observable flips of one shot: 0 when the observable has its noiseless value.
+
+        Same convention as detectors and as stim's samplers, so decoder
+        predictions apply directly.
+        """
+        return [_parity(m, raw) ^ e for m, e in zip(self.observables, self.observable_expected)]
+
+    def readout_values(self, raw: list[int]) -> list[int]:
+        """Frame-corrected logical readout bits of one shot (1 = eigenvalue -1)."""
+        return [_parity(m, raw) for _, _, m in self.logical_readouts]
 
 
 def _parity(mask: int, raw: list[int]) -> int:
