@@ -26,6 +26,11 @@ Decoding: `color_code.decoder.LookupDecoder` (distance 3, weight-≤2 table) and
 maximum-likelihood; see [docs/frontier.md](docs/frontier.md), which also lays out
 the next step, committing logical decisions mid-circuit).
 
+> **Note:** `FrontierDecoder` is still experimental, under test and a process of
+> human understanding, and in active development. Its interface and defaults
+> may change. Treat its results as preliminary, and cross-check them against
+> `LookupDecoder` at distance 3.
+
 ```bash
 uv run python -m color_code.memory_demo   # distance, logical error rates, Selene check
 uv run python -m color_code.frontier_demo # Frontier vs lookup on the same shots
